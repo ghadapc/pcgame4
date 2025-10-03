@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لعبة التحدي - مبرمجة قواعد البيانات الصغيرة</title>
+    
+    <style>
+        /* تنسيق عام ومحسن */
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: #F8F0FA; /* خلفية بنفسجية فاتحة جداً */
+            color: #333; 
+            display: flex;
+            flex-direction: column; 
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            direction: rtl; 
+            text-align: center;
+            font-size: 1.2em;
+        }
+
+        #game-container {
+            background-color: #FFFFFF; 
+            border-radius: 40px; 
+            box-shadow: 0 15px 50px rgba(139, 0, 139, 0.5); /* ظل بنفسجي قوي ومحسن */
+            padding: 60px 40px;
+            width: 95%;
+            max-width: 1000px; 
+            margin: 30px auto; 
+        }
+        
+        /* تحسينات العناوين */
+        #main-title {
+            font-size: 4em; 
+            font-weight: 900;
+            color: #8B008B; 
+            margin-bottom: 5px;
+            text-shadow: 3px 3px 3px rgba(255, 105, 180, 0.7); 
+        }
+
+        #subtitle {
+            font-size: 2.8em; 
+            font-weight: bold;
+            color: #FF1493; 
+            border-bottom: 5px solid #FF1493;
+            padding-bottom: 20px;
+            margin-bottom: 40px;
+        }
+
+        /* ************************************ */
+        /* تنسيقات شاشة البداية */
+        /* ************************************ */
+        #start-screen {
+            padding: 60px 30px;
+            border: 5px dashed #FF69B4; 
+            border-radius: 25px;
+            margin-bottom: 40px;
+        }
+
+        .input-group label {
+            font-size: 2em; 
+            font-weight: bold;
+            color: #8B008B; 
+            margin-bottom: 15px;
+            display: block;
+        }
+
+        .input-group input[type="text"] {
+            padding: 18px; 
+            width: 90%;
+            max-width: 500px;
+            /* حواف واضحة بلون غامق */
+            border: 4px solid #4B0082; 
+            border-radius: 20px;
+            font-size: 1.8em; 
+            text-align: center;
+            direction: rtl; 
+        }
+
+        /* ************************************ */
+        /* تنسيقات الأزرار العامة (توحيد المظهر والحجم 3D) */
+        /* ************************************ */
+        .main-btn, .option-btn {
+            padding: 20px 40px; 
+            font-size: 1.8em; 
+            font-weight: bold;
+            border-radius: 35px; /* شكل أنعم وحديث لجميع الأزرار */
+            border: none;
+            cursor: pointer;
+            transition: all 0.1s ease;
+            margin: 10px;
+            color: white; 
+            /* min-width تم تقليلها لزري صح/خطأ لاحقاً */
+            display: inline-block;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.4);
+            box-sizing: border-box; /* لضمان أن الحجم يشمل الحشو */
+        }
+        
+        /* تأثير الضغط (ثلاثي الأبعاد) */
+        .main-btn:active, .option-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 var(--shadow-color, #CC1567);
+        }
+
+        /* زر ابدأ اللعبة */
+        #start-game-btn {
+            --shadow-color: #C71585;
+            background-color: #FF69B4; 
+            box-shadow: 0 8px var(--shadow-color); 
+            padding: 25px 70px; 
+            font-size: 2.2em;
+            margin-top: 40px;
+        }
+
+        /* ************************************ */
+        /* تعديل شامل لأزرار صح/خطأ للمرحلة الأولى (تم تصغير العرض/الحجم) */
+        /* ************************************ */
+        .options-container {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+        
+        /* زرا صح وخطأ - لون غامق افتراضي مع زوايا مدورة */
+        .option-btn[data-answer="صح"] {
+            --default-color: #3CB371; 
+            --hover-color: #4CAF50; 
+            --shadow-color: #2E8B57; 
+            background-color: var(--default-color);
+            box-shadow: 0 8px 0 var(--shadow-color); 
+            border-radius: 15px; 
+            padding: 30px 40px; /* تقليل الحشو الأفقي */
+            font-size: 2.5em; 
+            min-width: 300px; /* تحديد العرض ليكون نصف عرض مربع السؤال تقريباً */
+            flex: 1; /* لتوزيع المساحة بين الزرين */
+            max-width: 45%; /* لتقييد حجم الزر ليناسب نصف مساحة الـ options-container */
+        }
+        
+        .option-btn[data-answer="خطأ"] {
+            --default-color: #FF4500; 
+            --hover-color: #FF6347; 
+            --shadow-color: #CC3700; 
+            background-color: var(--default-color);
+            box-shadow: 0 8px 0 var(--shadow-color); 
+            border-radius: 15px; 
+            padding: 30px 40px; 
+            font-size: 2.5em; 
+            min-width: 300px;
+            flex: 1;
+            max-width: 45%; 
+        }
+
+        /* تأثير التحويم (Hover) - اللون الفاتح */
+        .option-btn:not(:disabled):hover {
+            background-color: var(--hover-color);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 0 var(--shadow-color); 
+        }
+
+        /* تأثير الضغط (Active) - اللون الفاتح مع تأثير 3D لأسفل */
+        .option-btn:not(:disabled):active {
+            background-color: var(--hover-color); 
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 var(--shadow-color);
+        }
+        
+        /* أزرار التنقل والتحليل (تكبير وتوضيح) */
+        .navigation-container {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap; 
+            margin-top: 20px;
+        }
+        
+        #analyze-btn {
+            --shadow-color: #CCAD00;
+            background-color: #FFD700; 
+            color: #333;
+            box-shadow: 0 6px var(--shadow-color);
+            font-size: 2em; 
+            padding: 20px 45px;
+            min-width: 250px;
+        }
+        #next-q-btn-1, #prev-q-btn-1 {
+            --shadow-color: #6A5ACD;
+            background-color: #9370DB; 
+            box-shadow: 0 6px var(--shadow-color);
+            font-size: 2em; 
+            padding: 20px 45px;
+            min-width: 180px;
+        }
+        
+        /* زر التحقق من المرحلة الثانية */
+        #check-stage-2 {
+            --shadow-color: #008B8B;
+            background-color: #00CED1; 
+            box-shadow: 0 8px var(--shadow-color);
+            margin: 30px auto; 
+            display: block; 
+        }
+        /* زر طباعة الشهادة */
+        #print-certificate-btn {
+            --shadow-color: #4B0082;
+            background-color: #8B008B; 
+            box-shadow: 0 8px var(--shadow-color);
+        }
+        /* زر إغلاق Modal */
+        #close-analysis-modal-btn, #start-stage-2-btn {
+            --shadow-color: #4B0082;
+            background-color: #9370DB; 
+            box-shadow: 0 6px var(--shadow-color);
+        }
+        #start-stage-2-btn {
+             --shadow-color: #C71585;
+             background-color: #FF69B4; 
+             box-shadow: 0 8px var(--shadow-color);
+        }
+
+        /* شريط النقاط/التقدم */
+        #score-display-footer {
+            margin-top: 40px;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+        }
+        
+        #game-progress {
+            font-size: 1.8em; 
+            padding: 15px 30px;
+            border-radius: 30px;
+            margin: 0;
+            font-weight: bold;
+            background-color: #FFFACD; 
+            color: #8B008B; 
+            border: 4px solid #FFD700; 
+            box-shadow: 0 5px 15px rgba(255, 105, 180, 0.5);
+            display: inline-block; 
+            white-space: nowrap;
+        }
+
+        /* ************************************ */
+        /* تنسيق التذييل (Credits) */
+        /* ************************************ */
+        #credits {
+            margin-top: 50px; 
+            margin-bottom: 20px;
+            padding: 25px 50px;
+            background-color: #FF69B4; 
+            color: white;
+            border-radius: 25px;
+            box-shadow: 0 8px 15px rgba(255, 105, 180, 0.5);
+            font-size: 1.3em; 
+            max-width: 650px;
+            font-family: 'Times New Roman', Times, serif; 
+        }
+        
+        #credits div {
+            font-weight: bold;
+            font-size: 1.6em; 
+            margin: 5px 0;
+        }
+
+        /* لون بنفسجي غامق لأسماء المعلمة والقائدة */
+        .sky-blue-name {
+            color: #4B0082; 
+            font-weight: 900;
+            text-shadow: 1px 1px 1px rgba(255, 255, 255, 0.5); 
+        }
+        
+        /* تنسيق المراحل */
+        .game-stage h2 {
+            font-size: 2.5em; 
+            padding: 20px;
+            border-radius: 18px;
+            color: white;
+            margin-bottom: 35px;
+            font-weight: 900;
+        }
+        .stage-1-style h2 { background-color: #FF69B4; box-shadow: 0 5px 0 #C71585; }
+        .stage-2-style h2 { background-color: #8B008B; box-shadow: 0 5px 0 #4B0082; }
+
+        .description {
+            font-size: 1.6em; 
+            font-weight: bold; 
+            color: #5D4037; 
+            margin-bottom: 25px;
+            padding: 15px; 
+            background-color: #FFFFFF; 
+            border: 4px dashed #8B008B; 
+            border-radius: 15px;
+            box-shadow: 0 5px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .question-box {
+            font-size: 2.5em; 
+            padding: 40px;
+            min-height: 120px;
+            background-color: #FFF0F5; 
+            border: 4px solid #FF1493; 
+            border-radius: 25px;
+            font-weight: bold;
+            margin-bottom: 30px;
+        }
+        
+        .drag-item {
+            padding: 15px 25px;
+            font-size: 1.6em; 
+            background-color: #FFD700; 
+            color: #333;
+            border-radius: 30px; 
+            box-shadow: 0 3px 5px rgba(0, 0, 0, 0.2);
+            border: 2px solid #FFC125;
+            margin: 5px; 
+            display: inline-block;
+            cursor: grab;
+        }
+        
+        /* تنسيقات جدول الإفلات (المرحلة الثانية) */
+        #drop-table {
+            width: 100%;
+            margin: 30px 0;
+            border-collapse: separate;
+            border-spacing: 0 10px;
+        }
+        
+        /* رؤوس الجدول */
+        #drop-table th {
+            padding: 18px;
+            font-size: 1.8em; 
+            font-weight: 900;
+            color: white;
+        }
+        
+        /* رؤوس الأعمدة */
+        #drop-table th:nth-child(1) { background-color: #F0A3BC; color: #8B008B; border-radius: 15px 0 0 0; } 
+        #drop-table th:nth-child(2) { background-color: #FFC0CB; color: #C71585; } 
+        #drop-table th:nth-child(3) { background-color: #B2EBF2; color: #00838F; border-radius: 0 15px 0 0; } 
+        
+        /* عمود وجه المقارنة */
+        #drop-table td:nth-child(1) { 
+            background-color: #FDFDFD; 
+            color: #333;
+            font-weight: bold;
+            font-size: 1.8em; 
+            border-radius: 15px 0 0 15px; 
+            border: 3px solid #F0A3BC;
+            text-align: right;
+            padding: 15px; 
+        }
+        
+        /* خلايا الإفلات */
+        .drop-target-cell {
+            padding: 5px;
+            border: 3px solid #FFC0CB; 
+            background-color: #FDFDFD;
+        }
+
+        .drop-target {
+            min-height: 55px; 
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 4px dashed #FF69B4; 
+            background-color: #fefefe;
+            border-radius: 10px; 
+            padding: 5px;
+            transition: all 0.2s;
+            margin: 5px; 
+        }
+
+        tr td:nth-child(2) .drop-target-cell {
+            border-radius: 0 15px 15px 0;
+        }
+        tr td:nth-child(3) .drop-target-cell {
+            border-radius: 15px 0 0 15px;
+        }
+
+        /* ************************************ */
+        /* تنسيقات الـ MODAL (النافذة المنبثقة) */
+        /* ************************************ */
+        #analysis-modal, #stage-complete-modal {
+            position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.6); display: none; justify-content: center; align-items: center;
+        }
+
+        .modal-content {
+            background-color: #FFFFFF; padding: 30px; border-radius: 25px; box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4); max-width: 600px; width: 90%; text-align: center; border: 8px solid #FF1493;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <div id="main-title">
+            <span style="font-size: 1.2em;">👑</span> لعبة التحدي <span style="font-size: 1.2em;">💎</span>
+        </div>
+        <div id="subtitle">
+            مبرمجة قواعد البيانات الصغيرة
+        </div>
+        
+        <div id="start-screen">
+            <div class="input-group">
+                <label for="student-name">الاسم الثلاثي للطالبة:</label>
+                <input type="text" id="student-name" placeholder="أدخلي اسمك هنا" required>
+            </div>
+            <div class="input-group">
+                <label for="student-class">الصف الدراسي:</label>
+                <input type="text" id="student-class" placeholder="مثال: سادس / أ" required>
+            </div>
+            <button id="start-game-btn" class="main-btn">ابدأ اللعبة!</button>
+        </div>
+
+        <div id="stage-1" class="game-stage stage-1-style" style="display:none;">
+            <h2>المرحلة الأولى: تحدي صح أم خطأ؟</h2>
+            <div id="question-box-1" class="question-box">
+                </div>
+            <div class="options-container">
+                <button class="option-btn" data-answer="صح">✔ صح</button>
+                <button class="option-btn" data-answer="خطأ">❌ خطأ</button>
+            </div>
+            
+            <div class="navigation-container">
+                <button id="prev-q-btn-1" class="main-btn nav-btn" disabled>السابق ➡</button>
+                <button id="analyze-btn" class="main-btn analyze-btn" disabled>تحليل الإجابة</button>
+                <button id="next-q-btn-1" class="main-btn nav-btn" disabled>⬅ التالي</button>
+            </div>
+        </div>
+
+        <div id="stage-2" class="game-stage stage-2-style" style="display:none;">
+            <h2>المرحلة الثانية: لُغز المقارنة (اسحبي اللبنات إلى مكانها الصحيح في الجدول)</h2>
+            <p class="description">اسحبي الصفات وضعيها في الخانات الصحيحة في الجدول:</p>
+            
+            <div id="drag-items-container" style="min-height: 100px; padding: 20px; border: 3px solid #FFD700; border-radius: 20px; margin-bottom: 30px; background-color: #FFFACD;">
+                </div>
+
+            <table id="drop-table">
+                <thead>
+                    <tr>
+                        <th style="border-radius: 15px 0 0 0;">وجه المقارنة</th>
+                        <th>البيانات</th>
+                        <th style="border-radius: 0 15px 0 0;">المعلومات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr data-category="المفهوم">
+                        <td>المفهوم.</td>
+                        <td>
+                            <div class="drop-target-cell">
+                                <div class="drop-target" data-owner="بيانات" data-category="غير مفهومة"></div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="drop-target-cell">
+                                <div class="drop-target" data-owner="معلومات" data-category="مفهومة"></div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr data-category="الفهم_والترابط">
+                        <td>الفهم والترابط.</td>
+                        <td>
+                             <div class="drop-target-cell">
+                                <div class="drop-target" data-owner="بيانات" data-category="صعبة_الفهم"></div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="drop-target-cell">
+                                <div class="drop-target" data-owner="معلومات" data-category="سهلة_الفهم"></div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr data-category="التنظيم">
+                        <td>التنظيم.</td>
+                        <td>
+                            <div class="drop-target-cell">
+                                <div class="drop-target" data-owner="بيانات" data-category="غير_منظمة"></div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="drop-target-cell">
+                                <div class="drop-target" data-owner="معلومات" data-category="منظمة"></div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr data-category="مدخلات_مخرجات">
+                        <td>مدخلات / مخرجات.</td>
+                        <td>
+                            <div class="drop-target-cell">
+                                <div class="drop-target" data-owner="بيانات" data-category="مدخلات"></div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="drop-target-cell">
+                                <div class="drop-target" data-owner="معلومات" data-category="مخرجات"></div>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+            
+            <button id="check-stage-2" class="main-btn check-btn">تحقق من الإجابات</button>
+            <p id="feedback-2" class="feedback" style="font-size: 1.6em; font-weight: bold; margin-top: 20px;"></p>
+            
+            <div id="win-message" style="display:none; margin-top: 40px; padding: 30px; border: 8px double #FF1493; border-radius: 25px; box-shadow: 0 10px 30px rgba(255, 20, 147, 0.5);">
+                <h3 id="win-message-text" style="color: #8B008B; font-size: 2.5em;">...</h3>
+                <p id="personal-win-msg" style="font-size: 1.8em; font-weight: bold; color: #D81B60;"></p>
+                <button id="print-certificate-btn" class="main-btn check-btn">
+                    طباعة شهادة الشكر 🏆
+                </button>
+            </div>
+        </div>
+        
+        <div id="score-display-footer" style="display:none;">
+            <p id="game-progress" class="progress">النقاط: 0 / 6</p>
+        </div>
+        
+    </div>
+    
+    <div id="analysis-modal">
+        <div class="modal-content">
+            <h3>تحليل إجابتك</h3>
+            <div id="modal-text">...</div>
+            <button id="close-analysis-modal-btn" class="main-btn">إغلاق</button>
+        </div>
+    </div>
+    
+    <div id="stage-complete-modal">
+        <div class="modal-content">
+            <h3>أكملتِ المرحلة بنجاح!</h3>
+            <p id="stage-complete-message" style="font-size: 1.5em; font-weight: bold; color: #8B008B; background-color: #FFF0F5; padding: 15px; border-radius: 15px; border: 2px solid #FF1493;"></p>
+            <button id="start-stage-2-btn" class="main-btn">ابدأ تحدي المعلومات!</button>
+        </div>
+    </div>
+    
+    <div id="credits">
+        <div>تصميم المعلمة: <span class="sky-blue-name">غادة القحطاني</span></div>
+        <div>قائدة المدرسة: <span class="sky-blue-name">هند المريبض</span></div>
+    </div>
+
+    <script>
+        // متغيرات تخزين الاسم والصف
+        let studentName = '';
+        let studentClass = '';
+        
+        // بيانات المرحلة الأولى: الأسئلة
+        const stage1Questions = [
+            { text: "المعلومات: هي حقائق أولية لم يتم تنظيمها ولا تفسيرها.", answer: "خطأ", analysis: "هذا هو تعريف **البيانات**. المعلومات هي نتاج معالجة وتنظيم الحقائق الأولية.", answered: false, correct: false},
+            { text: "البيانات: هي المعارف والمعاني التي يدركها الإنسان.", answer: "خطأ", analysis: "هذا هو تعريف **المعرفة**. البيانات هي المدخلات الأولية التي تستخدم لإنتاج المعارف.", answered: false, correct: false },
+            { text: "أنواع البيانات: أبجدية وعددية وأبجدية عددية.", answer: "صح", analysis: "أنواع البيانات الأساسية تشمل فعلاً النصوص (الأبجدية) والأرقام (العددية) والمزيج بينهما (أبجدية عددية).", answered: false, correct: false },
+            { text: "تتكون البيانات العددية من جميع الحروف الأبجدية والفراغات.", answer: "خطأ", analysis: "البيانات العددية تتكون من الأرقام فقط، بينما تتكون البيانات الأبجدية العددية من الحروف والأرقام والفراغات.", answered: false, correct: false },
+            { text: "في جداول قاعدة البيانات تكون الصفوف (أفقية) والأعمدة (عمودية).", answer: "صح", analysis: "تُنظم البيانات في جداول، حيث تكون السجلات (الصفوف) أفقية والحقول (الأعمدة) عمودية.", answered: false, correct: false },
+            { text: "السجل في قاعدة البيانات: هو مجموعة كاملة من المعلومات التي تشير إلى كيان معين.", answer: "صح", "analysis": "السجل هو صف كامل في الجدول ويمثل كيانًا واحدًا كاملاً مثل بيانات طالب معين.", answered: false, correct: false }
+        ];
+
+        // بيانات المرحلة الثانية: المقارنة
+        const dragItemsList = [
+            { text: "غير مفهومة", category: "غير مفهومة" }, 
+            { text: "مفهومة", category: "مفهومة" }, 
+            { text: "صعبة الفهم", category: "صعبة_الفهم" }, 
+            { text: "سهلة الفهم", category: "سهلة_الفهم" }, 
+            { text: "غير منظمة", category: "غير_منظمة" }, 
+            { text: "منظمة", category: "منظمة" }, 
+            { text: "مدخلات", category: "مدخلات" }, 
+            { text: "مخرجات", category: "مخرجات" }
+        ];
+
+        let currentQuestionIndex = 0;
+        const REQUIRED_TOTAL_QUESTIONS = stage1Questions.length;
+        let stage2Score = 0;
+        // تم تعديل الحد الأقصى للنقاط هنا ليصبح 4
+        const MAX_STAGE_2_SCORE = 4; 
+        // المجموع الكلي للدرجات (6 للمرحلة الأولى + 4 للمرحلة الثانية)
+        const TOTAL_MAX_SCORE = REQUIRED_TOTAL_QUESTIONS + MAX_STAGE_2_SCORE; 
+
+
+        // =========================================================================
+        // وظائف النقاط والتقدم 
+        // =========================================================================
+
+        function calculateCorrectAnswers() {
+            return stage1Questions.filter(q => q.correct).length;
+        }
+
+        function updateProgressDisplay(isStage2 = false, isFinalCheck = false) {
+            const totalCorrect = calculateCorrectAnswers();
+            const progressElement = document.getElementById('game-progress');
+
+            if (isStage2 && isFinalCheck) {
+                progressElement.textContent = `النتيجة النهائية: ${totalCorrect + stage2Score} / ${TOTAL_MAX_SCORE}`;
+            } else if (isStage2) {
+                progressElement.textContent = `نتيجة المرحلة الأولى: ${totalCorrect} / ${REQUIRED_TOTAL_QUESTIONS} - تحدي المقارنة بدأ!`;
+            } else {
+                progressElement.textContent = `النقاط: ${totalCorrect} / ${REQUIRED_TOTAL_QUESTIONS} - السؤال ${currentQuestionIndex + 1} من ${REQUIRED_TOTAL_QUESTIONS}`;
+            }
+        }
+        
+        // =========================================================================
+        // وظائف شاشة البداية 
+        // =========================================================================
+
+        function startGame() {
+            const nameInput = document.getElementById('student-name');
+            const classInput = document.getElementById('student-class');
+            
+            if (nameInput.value.trim() === "" || classInput.value.trim() === "") {
+                alert("الرجاء إدخال الاسم الثلاثي والصف الدراسي لبدء اللعبة.");
+                return;
+            }
+            
+            studentName = nameInput.value.trim();
+            studentClass = classInput.value.trim();
+
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('score-display-footer').style.display = 'flex'; 
+            showStage(1);
+        }
+
+        // =========================================================================
+        // وظائف المرحلة الأولى
+        // =========================================================================
+
+        function loadQuestion() {
+            const question = stage1Questions[currentQuestionIndex];
+            document.getElementById('question-box-1').textContent = question.text;
+            
+            document.querySelectorAll('#stage-1 .option-btn').forEach(btn => {
+                btn.disabled = question.answered;
+                btn.onclick = handleAnswer;
+                
+                // إعادة تعيين الألوان بناءً على حالة الإجابة
+                if (question.answered) {
+                    const isCorrect = (btn.getAttribute('data-answer') === question.answer);
+                    const isUserChoice = (btn.getAttribute('data-answer') === question.userAnswer);
+                    
+                    if (isUserChoice) {
+                        btn.style.opacity = 1;
+                        btn.style.backgroundColor = isCorrect ? '#3CB371' : '#FF4500'; 
+                    } else if (isCorrect) {
+                         // إظهار الإجابة الصحيحة بشكل خافت إذا كانت غير مختارة
+                         btn.style.opacity = 0.8;
+                         btn.style.backgroundColor = '#3CB371';
+                    } else {
+                        // الأزرار غير المختارة وغير الصحيحة
+                        btn.style.opacity = 0.5; 
+                        if (btn.getAttribute('data-answer') === 'صح') {
+                            btn.style.backgroundColor = '#3CB371';
+                        } else {
+                            btn.style.backgroundColor = '#FF4500';
+                        }
+                    }
+                } else {
+                     // حالة لم يتم الإجابة عليها (اللون الافتراضي الغامق)
+                     btn.style.opacity = 1;
+                     if (btn.getAttribute('data-answer') === 'صح') {
+                         btn.style.backgroundColor = '#3CB371';
+                     } else {
+                         btn.style.backgroundColor = '#FF4500';
+                     }
+                }
+            });
+            
+            updateNavigationButtons(question.answered);
+            updateProgressDisplay(false); 
+        }
+
+        function updateNavigationButtons(answered) {
+             const nextBtn = document.getElementById('next-q-btn-1');
+             const prevBtn = document.getElementById('prev-q-btn-1');
+             const analyzeBtn = document.getElementById('analyze-btn');
+             const totalAnswered = stage1Questions.filter(q => q.answered).length;
+
+             prevBtn.disabled = (currentQuestionIndex === 0);
+             analyzeBtn.disabled = !answered; 
+             
+             // تم تبديل اتجاه الأسهم هنا في JavaScript
+             prevBtn.textContent = 'السابق ➡';
+             nextBtn.textContent = '⬅ التالي';
+             nextBtn.onclick = goToNextQuestion;
+             
+             if (totalAnswered === REQUIRED_TOTAL_QUESTIONS) {
+                if (answered && currentQuestionIndex === REQUIRED_TOTAL_QUESTIONS - 1) {
+                    showStageCompleteModal();
+                }
+                nextBtn.disabled = false;
+             } else if (currentQuestionIndex === REQUIRED_TOTAL_QUESTIONS - 1) {
+                nextBtn.disabled = !answered;
+             } else {
+                nextBtn.disabled = !answered;
+             }
+        }
+        
+        function handleAnswer(event) {
+            const userAnswer = event.target.getAttribute('data-answer');
+            const question = stage1Questions[currentQuestionIndex];
+            
+            if (!question.answered) {
+                question.answered = true;
+                question.correct = (userAnswer === question.answer);
+                question.userAnswer = userAnswer; // تخزين اختيار المستخدم
+            }
+            
+            document.querySelectorAll('#stage-1 .option-btn').forEach(btn => {
+                btn.disabled = true;
+                const isUserChoice = (btn.getAttribute('data-answer') === userAnswer);
+                const isCorrect = (userAnswer === question.answer);
+
+                if (isUserChoice) {
+                    // إظهار اختيار المستخدم بلون غامق وواضح
+                    btn.style.backgroundColor = isCorrect ? '#3CB371' : '#FF4500';
+                    btn.style.opacity = 1;
+                } else {
+                    // الأزرار الأخرى بلون خافت
+                    btn.style.opacity = 0.5;
+                    // لإظهار الإجابة الصحيحة بشكل خفيف إذا كانت مختلفة
+                    if (btn.getAttribute('data-answer') === question.answer) {
+                         // يبقى لون الإجابة الصحيحة غامقاً نوعاً ما لتنبيه المستخدم
+                        btn.style.opacity = 0.8;
+                    }
+                }
+            });
+            
+            updateNavigationButtons(true);
+            updateProgressDisplay(false); 
+        }
+
+        function goToNextQuestion() {
+            if (currentQuestionIndex < stage1Questions.length - 1) {
+                currentQuestionIndex++;
+            } else {
+                currentQuestionIndex = 0; 
+            }
+            loadQuestion();
+        }
+        
+        function goToPreviousQuestion() {
+            if (currentQuestionIndex > 0) {
+                currentQuestionIndex--;
+                loadQuestion();
+            }
+        }
+
+        function showAnalysisModal() {
+            const question = stage1Questions[currentQuestionIndex];
+            const modal = document.getElementById('analysis-modal');
+            const modalText = document.getElementById('modal-text');
+            
+            if (!question.answered) {
+                modalText.innerHTML = `<p style="color: #FF4500; font-size: 1.6em; font-weight: bold;">عفواً، يجب الإجابة على السؤال أولاً.</p>`;
+                modal.style.display = 'flex';
+                return;
+            }
+
+            const isCorrect = question.correct;
+            const statusColor = isCorrect ? '#3CB371' : '#FF4500';
+            const statusText = isCorrect ? 'إجابتك: صحيحة ✅' : 'إجابتك: خاطئة ❌';
+
+            
+            modalText.innerHTML = `
+                <p style="margin-bottom: 20px; font-size: 1.6em; font-weight: bold; color: ${statusColor}; border-bottom: 2px dashed #FF1493; padding-bottom: 10px;">
+                    ${statusText}
+                </p>
+                <p style="font-size: 1.3em;">
+                    <span style="font-weight: bold; color: #9370DB;">السؤال:</span> ${question.text}
+                </p>
+                <p style="font-size: 1.3em; margin-top: 15px;">
+                    <span style="font-weight: bold; color: #FF1493;">تحليل الإجابة:</span> ${question.analysis}
+                </p>
+            `;
+            
+            modal.style.display = 'flex';
+        }
+
+        function showStageCompleteModal() {
+            const modal = document.getElementById('stage-complete-modal');
+            const messageElement = document.getElementById('stage-complete-message');
+            const finalScore = calculateCorrectAnswers();
+            
+            messageElement.innerHTML = `ممتاز! لقد أكملت المرحلة بنجاح! نتيجتك: ${finalScore} / ${REQUIRED_TOTAL_QUESTIONS}. <br> اضغط "ابدأ تحدي المعلومات!" للانتقال.`;
+            
+            modal.style.display = 'flex';
+        }
+
+        // =========================================================================
+        // وظائف المرحلة الثانية (السحب والإفلات)
+        // =========================================================================
+
+        function setupDragDrop() {
+            const dragContainer = document.getElementById('drag-items-container');
+            dragContainer.innerHTML = '';
+            
+            dragItemsList.sort(() => Math.random() - 0.5).forEach(itemData => {
+                const item = document.createElement('div');
+                item.textContent = itemData.text;
+                item.className = 'drag-item';
+                item.draggable = true;
+                item.id = `drag-${itemData.category}`; 
+
+                item.addEventListener('dragstart', dragStart);
+                dragContainer.appendChild(item);
+            });
+            
+            // إضافة مستمعات الإفلات
+            document.querySelectorAll('.drop-target').forEach(target => {
+                target.addEventListener('dragover', dragOver);
+                target.addEventListener('dragleave', dragLeave);
+                target.addEventListener('drop', drop);
+                // التنظيف والتهيئة
+                target.innerHTML = ''; 
+                target.style.border = '4px dashed #FF69B4'; 
+                target.style.backgroundColor = '#fefefe';
+            });
+
+            // مستمع للإرجاع إلى الصندوق
+            dragContainer.addEventListener('dragover', dragOver);
+            dragContainer.addEventListener('dragleave', dragLeave);
+            dragContainer.addEventListener('drop', dropBackToContainer);
+
+            document.getElementById('check-stage-2').onclick = checkStage2Answers;
+            document.getElementById('feedback-2').textContent = '';
+            document.getElementById('win-message').style.display = 'none';
+            document.getElementById('check-stage-2').style.display = 'block';
+            
+            stage2Score = 0; 
+        }
+
+        function dragStart(e) {
+            e.dataTransfer.setData('text/plain', e.target.id); 
+            setTimeout(() => e.target.classList.add('dragging'), 0);
+        }
+
+        function dragOver(e) {
+            e.preventDefault(); 
+            const target = e.target.closest('.drop-target') || e.target.closest('#drag-items-container');
+            if (target) {
+                target.style.backgroundColor = '#FFFAF0'; 
+            }
+        }
+
+        function dragLeave(e) {
+            const target = e.target.closest('.drop-target') || e.target.closest('#drag-items-container');
+            if (target) {
+                target.style.backgroundColor = (target.id === 'drag-items-container') ? '#FFFACD' : '#fefefe'; 
+            }
+        }
+        
+        function drop(e) {
+            e.preventDefault();
+            const target = e.target.closest('.drop-target');
+
+            // تأكد من أن منطقة الإفلات المستهدفة فارغة
+            if (target && !target.hasChildNodes()) {
+                target.style.backgroundColor = '#fefefe'; 
+                const draggedId = e.dataTransfer.getData("text/plain");
+                const draggedItem = document.getElementById(draggedId);
+                
+                if (draggedItem) {
+                    draggedItem.classList.remove('dragging');
+                    target.appendChild(draggedItem);
+                    target.style.border = '4px solid #FF1493'; 
+                }
+            } else if (target) {
+                target.style.backgroundColor = '#fefefe';
+            }
+        }
+
+        function dropBackToContainer(e) {
+            e.preventDefault();
+            const container = document.getElementById('drag-items-container');
+            // تأكد من أن السحب تم في حاوية العناصر المسحوبة وليس داخل عنصر آخر
+            if (e.target.id === container.id || e.target.classList.contains('drag-item')) {
+                 container.style.backgroundColor = '#FFFACD';
+                 const draggedId = e.dataTransfer.getData("text/plain");
+                 const draggedItem = document.getElementById(draggedId);
+                 
+                 // إذا كان العنصر قادماً من خلية إسقاط، قم بتنظيف الخلية
+                 if (draggedItem && draggedItem.parentElement && draggedItem.parentElement.classList.contains('drop-target')) {
+                     const originalTarget = draggedItem.parentElement;
+                     originalTarget.innerHTML = '';
+                     originalTarget.style.border = '4px dashed #FF69B4'; 
+                 }
+                 
+                 if (draggedItem) {
+                    draggedItem.classList.remove('dragging');
+                    container.appendChild(draggedItem);
+                 }
+            }
+        }
+
+        function checkStage2Answers() {
+            let currentStage2Score = 0;
+            const scorePerItem = 0.5; // كل صفة صحيحة بنصف درجة
+            const feedbackElement = document.getElementById('feedback-2');
+            const finalStage1Score = calculateCorrectAnswers(); 
+            
+            document.getElementById('check-stage-2').disabled = true;
+            
+            document.querySelectorAll('.drop-target').forEach(target => {
+                const expectedCategory = target.getAttribute('data-category'); 
+                
+                if (!target.hasChildNodes()) {
+                    target.style.border = '4px solid #FF4500'; /* أحمر ناري للخطأ */
+                    return;
+                }
+                
+                const droppedItem = target.firstChild;
+                const droppedCategory = droppedItem.id.replace('drag-', ''); 
+                
+                if (droppedCategory === expectedCategory) {
+                    currentStage2Score += scorePerItem; // إضافة نصف درجة
+                    target.style.border = '4px solid #3CB371'; /* أخضر زمردي للصحيح */
+                } else {
+                    target.style.border = '4px solid #FF4500'; 
+                }
+            });
+
+            stage2Score = currentStage2Score; 
+            const totalScore = finalStage1Score + stage2Score; 
+            const customMessage = getCustomWinMessage(totalScore); 
+
+            document.getElementById('check-stage-2').style.display = 'none';
+            document.getElementById('win-message').style.display = 'block';
+            document.getElementById('win-message-text').textContent = customMessage; 
+            document.getElementById('personal-win-msg').innerHTML = getPersonalWinMessage(); 
+
+            if (stage2Score === MAX_STAGE_2_SCORE) {
+                feedbackElement.textContent = `تهانينا! الإجابات صحيحة بالكامل. لقد فزتِ باللعبة! (النتيجة الإجمالية: ${totalScore} / ${TOTAL_MAX_SCORE}).`;
+                feedbackElement.style.color = '#006400';
+            } else {
+                feedbackElement.textContent = `مراجعة التحدي: أحرزتِ ${stage2Score} / ${MAX_STAGE_2_SCORE} في هذه المرحلة. النتيجة الإجمالية: ${totalScore} / ${TOTAL_MAX_SCORE}. يرجى مراجعة الخلايا المحددة باللون الأحمر.`;
+                feedbackElement.style.color = '#8B0000';
+            }
+            
+            updateProgressDisplay(true, true); 
+        }
+
+        // =========================================================================
+        // وظائف الشهادة (لم تتغير)
+        // =========================================================================
+
+        function getCustomWinMessage(totalScore) {
+            if (totalScore === 10) return "أنتِ حقًا مبدعة! لقد أتممتِ التحدي وأصبحتِ خبيرةً في قواعد البيانات! 🎉";
+            if (totalScore >= 7) return "إنجاز رائع! نتيجتك ممتازة تظهر براعتك في قواعد البيانات! 🌟";
+            if (totalScore >= 5) return "مجهود ممتاز! لقد أتممتِ جزءًا كبيرًا من التحدي. واصلي التدريب، فأنتِ مبدعة! ✨";
+            return "بداية موفقة! لديكِ أساس جيد، تحتاجين فقط لبعض المراجعة لتتألقي! 🚀";
+        }
+        
+        function getPersonalWinMessage() {
+            const style = 'color: #00CED1; font-weight: 900; text-shadow: 1px 1px 1px rgba(0,0,0,0.1);';
+            const styledName = `<span style="${style}">${studentName}</span>`;
+            const styledClass = `<span style="${style}">${studentClass}</span>`;
+            
+             if (studentName && studentClass) {
+                return `تهانينا لكِ يا ${styledName} من الصف ${styledClass} على هذا الإنجاز الرائع.`;
+             } else if (studentName) {
+                 return `تهانينا لكِ يا ${styledName} على هذا الإنجاز الرائع.`;
+             }
+             return '';
+        }
+        
+        function getCertificatePhrase(totalScore) {
+            if (totalScore === 10) return " **تميز وإتقان!** لقد أظهرتِ براعة فائقة في فهم قواعد البيانات وإتقان مهاراتها. تستحقين لقب **مبرمجة قواعد البيانات النجمة**! ⭐";
+            if (totalScore >= 8) return " **مذهلة ومتمكنة!** إجابتك ممتازة وتدل على استيعاب عميق للمادة. نتيجتك رائعة وتفوقك واضح!";
+            if (totalScore >= 6) return " **مبدعة ومجتهدة!** أداء جيد جداً يظهر جهدك وفهمك للمفاهيم الأساسية. واصلي التحدي، فالمستقبل لك!";
+            return " **بداية موفقة!** لديك أساس جيد، واصلي التدريب والمحاولة لتصلي إلى الإتقان الكامل وتكتشفي قوتك كـمُبرمجة.";
+        }
+
+        function printCertificate() {
+            const stage1Score = calculateCorrectAnswers();
+            const totalScore = stage1Score + stage2Score;
+            const maxScore = TOTAL_MAX_SCORE;
+            const encouragingPhrase = getCertificatePhrase(totalScore);
+            
+            const highlightStyle = 'color: #FF1493; font-weight: 900;'; 
+            const styledName = `<span style="${highlightStyle}">${studentName}</span>`;
+            const styledClass = `<span style="${highlightStyle}">${studentClass}</span>`;
+
+            let studentInfo = studentName;
+            if (studentClass) {
+                studentInfo = `${studentName} (<span style="${highlightStyle}">${studentClass}</span>)`;
+            }
+            const studentTitle = (studentName) ? `مقدمة إلى مبرمجتنا المتميزة: ${studentInfo}` : `مقدمة إلى مبرمجتنا المتميزة`;
+
+            const certificateHTML = `
+                <!DOCTYPE html>
+                <html lang="ar" dir="rtl">
+                <head>
+                    <meta charset="UTF-8">
+                    <title>شهادة شكر وتقدير</title>
+                    <style>
+                        body {
+                            font-family: 'Arial', sans-serif; text-align: center; margin: 0; padding: 0; min-height: 100vh; background: #F8F0FA; direction: rtl; padding: 50px 0;
+                        }
+                        .certificate {
+                            width: 90%; max-width: 800px; border: 15px solid #FF69B4; padding: 40px; box-shadow: 0 0 20px rgba(255, 105, 180, 0.5); background-color: #FFFFFF; border-radius: 30px; position: relative; margin: 0 auto;
+                        }
+                        h1 { color: #8B008B; font-size: 3.5em; margin-bottom: 5px; border-bottom: 4px solid #FF1493; padding-bottom: 10px; }
+                        h2 { color: #C71585; font-size: 2.5em; margin-bottom: 30px; }
+                        p { font-size: 1.6em; color: #5D4037; line-height: 1.8; margin-bottom: 25px; }
+                        .score { font-size: 2em; font-weight: bold; color: #00CED1; background-color: #F0FFFF; padding: 10px 20px; border-radius: 15px; display: inline-block; margin: 20px 0; border: 2px solid #008B8B; }
+                        .encouragement { font-size: 1.8em; font-weight: 900; color: #8B008B; margin-top: 30px; padding: 15px; border: 3px dashed #FF69B4; border-radius: 15px; background-color: #FFF0F5; }
+                        .footer-text { font-size: 1.5em; font-weight: bold; color: #FF1493; margin-top: 40px; padding-top: 15px; border-top: 2px solid #FF69B4; }
+                        @media print { .certificate { border: 5px solid #FF69B4 !important; box-shadow: none !important; } body { background: none !important; } }
+                    </style>
+                </head>
+                <body>
+                    <div class="certificate">
+                        <h1>شهادة شكر وتقدير</h1>
+                        <h2>${studentTitle}</h2> 
+                        <p>تُقدم هذه الشهادة تقديراً لجهودك ومثابرتك في إنجاز تحدي قواعد البيانات الصغيرة بنجاح.</p>
+                        <div class="score">
+                            درجتك النهائية: ${totalScore} / ${maxScore}
+                        </div>
+                        <div class="encouragement">
+                            ${encouragingPhrase}
+                        </div>
+                        <p style="margin-top: 50px;">نتمنى لكِ المزيد من التوفيق والنجاح في مسيرتك العلمية.</p>
+                        <div class="footer-text">شكراً مبرمجتي المبدعة،،، معلمتك</div>
+                    </div>
+                </body>
+                </html>
+            `;
+
+            const printWindow = window.open('', '', 'height=600,width=800');
+            printWindow.document.write(certificateHTML);
+            printWindow.document.close();
+            printWindow.print();
+        }
+
+        // =========================================================================
+        // وظائف التحكم في المراحل
+        // =========================================================================
+
+        function showStage(stageNumber) {
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('stage-1').style.display = 'none';
+            document.getElementById('stage-2').style.display = 'none';
+            document.getElementById('analysis-modal').style.display = 'none';
+            document.getElementById('stage-complete-modal').style.display = 'none';
+
+            if (stageNumber === 1) {
+                document.getElementById('stage-1').style.display = 'block';
+                currentQuestionIndex = 0;
+                loadQuestion();
+            } else if (stageNumber === 2) {
+                document.getElementById('stage-2').style.display = 'block';
+                setupDragDrop();
+                updateProgressDisplay(true, false); 
+            }
+        }
+
+        // بدء اللعبة عند تحميل الصفحة
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('start-game-btn').onclick = startGame;
+            document.getElementById('analyze-btn').onclick = showAnalysisModal;
+            document.getElementById('prev-q-btn-1').onclick = goToPreviousQuestion; 
+            document.getElementById('next-q-btn-1').onclick = goToNextQuestion; 
+            document.getElementById('close-analysis-modal-btn').onclick = () => {
+                document.getElementById('analysis-modal').style.display = 'none';
+            };
+            document.getElementById('start-stage-2-btn').onclick = () => showStage(2);
+            document.getElementById('print-certificate-btn').onclick = printCertificate;
+            
+            // إظهار شاشة البداية فقط عند التحميل
+            document.getElementById('start-screen').style.display = 'block';
+            document.getElementById('score-display-footer').style.display = 'none'; 
+        });
+    </script>
+</body>
+</html>
